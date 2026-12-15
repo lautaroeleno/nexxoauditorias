@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auditorías Nexxo — Control de fichadas y horas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Variables y estética Cartoon / Neo-Brutalista en blanco y negro */
+    :root {
+      --bg-canvas: #f8f8f8;
+      --bg-card: #ffffff;
+      --ink-black: #111111;
+      --accent-green: #86efac;
+      --accent-green-hover: #4ade80;
+      --accent-yellow: #fde047;
+      --accent-yellow-hover: #facc15;
+      --accent-blue: #93c5fd;
+      --accent-red: #fca5a5;
+      --border-width: 2.5px;
+      --shadow-offset: 4px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-black);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-code {
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Contenedores principales rectangulares con sombra negra desplazada */
+    .cartoon-box {
+      background-color: var(--bg-card);
+      border: var(--border-width) solid var(--ink-black);
+      box-shadow: var(--shadow-offset) var(--shadow-offset) 0px var(--ink-black);
+    }
+
+    /* Botones intercambiadores y botones de acción con respuesta física */
+    .cartoon-btn {
+      background-color: var(--bg-card);
+      border: var(--border-width) solid var(--ink-black);
+      box-shadow: 3px 3px 0px var(--ink-black);
+      color: var(--ink-black);
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .cartoon-btn:hover {
+      background-color: #f3f4f6;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink-black);
+    }
+
+    .cartoon-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px var(--ink-black);
+    }
+
+    .cartoon-btn:focus-visible {
+      outline: 3px solid var(--ink-black);
+      outline-offset: 2px;
+    }
+
+    .cartoon-btn-green {
+      background-color: var(--accent-green);
+    }
+    .cartoon-btn-green:hover {
+      background-color: var(--accent-green-hover);
+    }
+
+    .cartoon-btn-yellow {
+      background-color: var(--accent-yellow);
+    }
+    .cartoon-btn-yellow:hover {
+      background-color: var(--accent-yellow-hover);
+    }
+
+    .cartoon-btn-gray {
+      background-color: #e5e7eb;
+    }
+    .cartoon-btn-gray:hover {
+      background-color: #d1d5db;
+    }
+
+    .cartoon-btn-red {
+      background-color: var(--accent-red);
+    }
+    .cartoon-btn-red:hover {
+      background-color: #f87171;
+    }
+
+    /* Inputs rectangulares */
+    .cartoon-input {
+      background-color: #ffffff;
+      border: var(--border-width) solid var(--ink-black);
+      box-shadow: 3px 3px 0px var(--ink-black);
+      color: var(--ink-black);
+      font-weight: 600;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .cartoon-input:focus {
+      outline: none;
+      background-color: #fefce8;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink-black);
+    }
+
+    .cartoon-input:disabled {
+      background-color: #e5e7eb;
+      color: #6b7280;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0px #737373;
+    }
+
+    /* Grilla estricta de 5 columnas para la tabla (evita desbordes en ESTADO) */
+    .audit-table-grid {
+      display: grid;
+      grid-template-columns: minmax(175px, 1.45fr) minmax(135px, 1.05fr) minmax(135px, 1.05fr) minmax(175px, 1.35fr) 156px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Fila seleccionable en la vista de tabla */
+    .audit-table-row {
+      background-color: #ffffff;
+      border: var(--border-width) solid var(--ink-black);
+      box-shadow: 3px 3px 0px var(--ink-black);
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.1s ease;
+    }
+
+    .audit-table-row:hover {
+      background-color: #fefce8;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink-black);
+    }
+
+    .audit-table-row:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink-black);
+    }
+
+    /* Tarjeta seleccionable en la vista Tarjeta */
+    .card-rect {
+      background-color: #ffffff;
+      border: var(--border-width) solid var(--ink-black);
+      box-shadow: 4px 4px 0px var(--ink-black);
+      padding: 16px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.1s ease;
+    }
+
+    .card-rect:hover {
+      background-color: #fefce8;
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--ink-black);
+    }
+
+    .card-rect:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink-black);
+    }
+
+    /* Píldoras de estado contenidas dentro de la columna */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 136px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 2px solid var(--ink-black);
+      box-shadow: 2px 2px 0px var(--ink-black);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pendiente {
+      background-color: #fef08a;
+      color: #111111;
+    }
+
+    .status-en-curso {
+      background-color: #93c5fd;
+      color: #111111;
+    }
+
+    .status-completada {
+      background-color: #86efac;
+      color: #111111;
+    }
+
+    /* Scrollbar limpio para tabla en pantallas estrechas */
+    .table-scroll-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-5 px-3 sm:px-6">
+
+  <!-- Contenedor principal centrado -->
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- BLOQUE 1: Barra superior con título, subtítulo y botón + Nueva Fichada -->
+    <header class="cartoon-box p-4 sm:px-6 sm:py-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-[#111111] leading-none">
+          Auditorías Nexxo
+        </h1>
+        <p class="text-xs sm:text-sm font-semibold text-neutral-600 mt-1.5">
+          Control de fichadas y horas
+        </p>
+      </div>
+
+      <button
+        id="btn-new-top"
+        type="button"
+        class="cartoon-btn cartoon-btn-green px-4 py-2.5 text-sm sm:text-base whitespace-nowrap"
+      >
+        + Nueva Fichada
+      </button>
+    </header>
+
+    <!-- BLOQUE 2: Resumen principal y barra de filtros con botones intercambiadores -->
+    <section class="cartoon-box p-4 sm:p-6 space-y-5" aria-label="Filtros y horas totales">
+      <!-- Encabezado con período/cantidad a la izquierda y horas totales en grande a la derecha -->
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="summary-heading" class="text-xl sm:text-2xl font-black tracking-tight text-[#111111]">
+          Todos los años - 0 Auditorías
+        </h2>
+        <div id="summary-total-hours" class="text-2xl sm:text-3xl font-black tracking-tight text-[#111111]">
+          0 HS.
+        </div>
+      </div>
+
+      <!-- Fila de botones intercambiadores + botón reset -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <!-- 1. Período -->
+        <div class="lg:col-span-2 flex flex-col gap-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">Período</span>
+          <div id="filter-period-slot"></div>
+        </div>
+
+        <!-- 2. Año / Mes -->
+        <div class="lg:col-span-2 flex flex-col gap-1.5">
+          <span id="filter-subperiod-label" class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">Año</span>
+          <div id="filter-subperiod-slot"></div>
+        </div>
+
+        <!-- 3. Cliente -->
+        <div class="lg:col-span-2 flex flex-col gap-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">Cliente</span>
+          <div id="filter-client-slot"></div>
+        </div>
+
+        <!-- 4. Ubicación -->
+        <div class="lg:col-span-3 flex flex-col gap-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">Ubicación</span>
+          <div id="filter-location-slot"></div>
+        </div>
+
+        <!-- 5. Equipo -->
+        <div class="lg:col-span-2 flex flex-col gap-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">Equipo</span>
+          <div id="filter-auditor-slot"></div>
+        </div>
+
+        <!-- 6. Botón limpiar filtros -->
+        <div class="lg:col-span-1 flex flex-col gap-1.5">
+          <span class="text-xs font-extrabold uppercase tracking-wide text-transparent select-none hidden lg:block">Reset</span>
+          <button
+            id="btn-reset-filters"
+            type="button"
+            title="Restablecer filtros"
+            aria-label="Restablecer filtros"
+            class="cartoon-btn cartoon-btn-yellow w-full h-[42px] flex items-center justify-center text-lg font-black"
+          >
+            ↺
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOQUE 3: Registro de Fichadas (Tabla o Tarjeta) -->
+    <main class="cartoon-box p-4 sm:p-6 space-y-4">
+      <!-- Barra superior del listado -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="list-heading" class="text-lg sm:text-xl font-black tracking-tight text-[#111111]">
+          Registro de Fichadas (0)
+        </h3>
+
+        <div class="flex items-center gap-3">
+          <!-- Botón intercambiador de vista: Tabla / Tarjeta -->
+          <div id="view-toggle-slot" class="w-[125px]"></div>
+
+          <!-- Botón + Nueva Fichada secundario -->
+          <button
+            id="btn-new-list"
+            type="button"
+            class="cartoon-btn cartoon-btn-green px-4 py-2 text-sm whitespace-nowrap"
+          >
+            + Nueva Fichada
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista de Tabla -->
+      <div id="table-view-wrapper" class="table-scroll-wrapper">
+        <div class="min-w-[820px] space-y-2.5">
+          <!-- Encabezado negro sólido -->
+          <div class="audit-table-grid bg-[#111111] text-white px-4 py-3 text-xs font-extrabold uppercase tracking-wider border-2 border-[#111111]">
+            <div>FECHA Y HORARIO</div>
+            <div>HORAS</div>
+            <div>CLIENTE</div>
+            <div>EQUIPO</div>
+            <div>ESTADO</div>
+          </div>
+
+          <!-- Contenedor de filas -->
+          <div id="table-body" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Vista de Tarjetas -->
+      <div id="cards-view-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Estado vacío cuando no hay registros -->
+      <div id="empty-state" class="hidden border-2 border-dashed border-[#111111] bg-neutral-50 p-8 text-center space-y-3">
+        <p class="text-base font-extrabold text-[#111111]">
+          No hay fichadas registradas para mostrar.
+        </p>
+        <p class="text-xs sm:text-sm font-medium text-neutral-600">
+          Creá una nueva fichada o limpiá los filtros activos para ver tus registros locales.
+        </p>
+        <div class="pt-1">
+          <button
+            id="btn-new-empty"
+            type="button"
+            class="cartoon-btn cartoon-btn-green px-4 py-2 text-sm"
+          >
+            + Nueva Fichada
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Detalle de Fichada (Editar / Borrar / Cambio rápido de estado) -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="cartoon-box w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 border-b-2 border-[#111111] pb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">Detalle de Fichada</span>
+          <h4 id="detail-modal-title" class="text-lg sm:text-xl font-black text-[#111111] mt-0.5">
+            Fecha
+          </h4>
+        </div>
+        <button
+          id="btn-close-detail"
+          type="button"
+          aria-label="Cerrar detalle"
+          class="cartoon-btn w-9 h-9 flex items-center justify-center text-base font-black"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Cuerpo dinámico del detalle -->
+      <div id="detail-modal-body" class="space-y-3"></div>
+
+      <!-- Banner de confirmación de borrado (sin confirm() nativo) -->
+      <div id="delete-confirm-banner" class="hidden border-2 border-[#111111] bg-[#fee2e2] p-3.5 space-y-2.5">
+        <p class="text-xs sm:text-sm font-extrabold text-[#111111]">
+          ¿Seguro que querés eliminar esta fichada? Esta acción no se puede deshacer.
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btn-cancel-delete" type="button" class="cartoon-btn px-3 py-1.5 text-xs">
+            Cancelar
+          </button>
+          <button id="btn-confirm-delete" type="button" class="cartoon-btn cartoon-btn-red px-3 py-1.5 text-xs">
+            Sí, eliminar
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de acciones del detalle -->
+      <div id="detail-actions-bar" class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-[#111111]">
+        <button id="btn-delete-record" type="button" class="cartoon-btn cartoon-btn-red px-4 py-2 text-sm">
+          Borrar
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-edit-record" type="button" class="cartoon-btn cartoon-btn-yellow px-4 py-2 text-sm">
+            Editar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Formulario Crear / Editar Fichada -->
+  <div id="form-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="form-modal-title">
+    <div class="cartoon-box w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 border-b-2 border-[#111111] pb-3">
+        <h4 id="form-modal-title" class="text-lg sm:text-xl font-black text-[#111111]">
+          Nueva Fichada
+        </h4>
+        <button
+          id="btn-close-form"
+          type="button"
+          aria-label="Cerrar formulario"
+          class="cartoon-btn w-9 h-9 flex items-center justify-center text-base font-black"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="record-form" class="space-y-4" novalidate>
+        <!-- Mensaje de validación en línea -->
+        <div id="form-error-banner" class="hidden border-2 border-[#111111] bg-[#fee2e2] px-3 py-2 text-xs font-extrabold text-[#111111]"></div>
+
+        <!-- Fila 1: Fecha + Estado -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="space-y-1.5">
+            <label for="input-date" class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Fecha (DD/MM/AAAA)
+            </label>
+            <input
+              id="input-date"
+              type="text"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="DD/MM/AAAA"
+              autocomplete="off"
+              class="cartoon-input font-mono-code w-full h-[42px] px-3 text-sm"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Estado
+            </span>
+            <div id="form-status-slot"></div>
+          </div>
+        </div>
+
+        <!-- Fila 2: Horario entrada, Horario salida, Horas trabajadas -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="space-y-1.5">
+            <label for="input-start-time" class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Horario de entrada
+            </label>
+            <input
+              id="input-start-time"
+              type="text"
+              inputmode="numeric"
+              maxlength="5"
+              placeholder="HH:MM"
+              autocomplete="off"
+              class="cartoon-input font-mono-code w-full h-[42px] px-3 text-sm"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="input-end-time" class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Horario de salida
+            </label>
+            <input
+              id="input-end-time"
+              type="text"
+              inputmode="numeric"
+              maxlength="5"
+              placeholder="--:--"
+              autocomplete="off"
+              class="cartoon-input font-mono-code w-full h-[42px] px-3 text-sm"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Horas trabajadas
+            </span>
+            <div
+              id="display-worked-hours"
+              class="border-[2.5px] border-[#111111] bg-neutral-100 h-[42px] px-3 flex items-center font-mono-code text-sm font-extrabold text-[#111111] select-none"
+            >
+              --:-- hs
+            </div>
+          </div>
+        </div>
+
+        <!-- Fila 3: Cliente + Ubicación -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="space-y-1.5">
+            <span class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Cliente
+            </span>
+            <div id="form-client-slot"></div>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="block text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Ubicación
+            </span>
+            <div id="form-location-slot"></div>
+          </div>
+        </div>
+
+        <!-- Fila 4: Auditores -->
+        <div class="space-y-2 border-2 border-[#111111] bg-neutral-50 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wide text-[#111111]">
+              Auditores (Encargado + Equipo)
+            </span>
+            <button
+              id="btn-add-auditor"
+              type="button"
+              title="Agregar auditor adicional"
+              class="cartoon-btn cartoon-btn-green px-2.5 py-1 text-xs font-black"
+            >
+              + Agregar auditor
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <!-- Encargado principal -->
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-2 text-[11px] font-extrabold uppercase bg-[#fef08a] border-2 border-[#111111] shrink-0">
+                Encargado
+              </span>
+              <div id="form-lead-auditor-slot" class="flex-1"></div>
+            </div>
+
+            <!-- Lista dinámica de auditores adicionales -->
+            <div id="form-extra-auditors-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Botones del formulario -->
+        <div class="flex items-center justify-end gap-3 pt-2 border-t-2 border-[#111111]">
+          <button id="btn-cancel-form" type="button" class="cartoon-btn px-4 py-2 text-sm">
+            Cancelar
+          </button>
+          <button type="submit" class="cartoon-btn cartoon-btn-green px-5 py-2 text-sm">
+            Guardar Fichada
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CATÁLOGOS Y CONSTANTES
+      // =========================================================================
+      const STORAGE_KEY = 'auditorias_nexxo_local_v1';
+
+      const CLIENTS = [
+        { code: 'TER', name: 'Ternium' }
+      ];
+
+      const LOCATIONS = [
+        { code: 'ENS', name: 'Ensenada' },
+        { code: 'CNN', name: 'Canning' },
+        { code: 'HAE', name: 'Haedo' },
+        { code: 'FVA', name: 'Florencio Varela' }
+      ];
+
+      const AVAILABLE_AUDITORS = [
+        'Ariel Barrientos',
+        'Verónica Campillay',
+        'Julieta Barrientos'
+      ];
+
+      const STATUSES = ['PENDIENTE', 'EN CURSO', 'COMPLETADA'];
+
+      const DAYS_ES = [
+        'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
+      ];
+
+      const MONTHS_ES = [
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+      ];
+
+      // =========================================================================
+      // 2. ESTADO DE LA APLICACIÓN
+      // =========================================================================
+      let records = [];
+
+      const now = new Date();
+      const filterState = {
+        periodMode: 'ALL', // 'ALL' | 'YEAR' | 'MONTH'
+        selectedYear: now.getFullYear(),
+        selectedMonth: now.getMonth(), // 0..11
+        client: 'ALL',
+        location: 'ALL',
+        auditor: 'ALL'
+      };
+
+      let viewMode = 'TABLE'; // 'TABLE' | 'CARD'
+      let selectedRecordId = null;
+      let editingRecordId = null;
+
+      let formDraft = {
+        cliente: 'TER',
+        ubicacion: 'ENS',
+        estado: 'PENDIENTE',
+        leadAuditor: AVAILABLE_AUDITORS[0],
+        extraAuditors: []
+      };
+
+      // =========================================================================
+      // 3. PERSISTENCIA LOCAL (LOCALSTORAGE)
+      // =========================================================================
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            records = [];
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed;
+          } else {
+            records = [];
+          }
+        } catch (err) {
+          console.error('Error leyendo almacenamiento local:', err);
+          records = [];
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (err) {
+          console.error('Error guardando en almacenamiento local:', err);
+        }
+      }
+
+      // =========================================================================
+      // 4. UTILIDADES DE FECHA, HORA Y AUTOCOMPLETADO
+      // =========================================================================
+      function pad2(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function isoToDisplayDate(iso) {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      function displayDateToIso(str) {
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((str || '').trim());
+        if (!match) return null;
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = Number(match[3]);
+        if (year < 2000 || year > 2100) return null;
+        if (month < 1 || month > 12) return null;
+        const testDate = new Date(year, month - 1, day);
+        if (
+          testDate.getFullYear() !== year ||
+          testDate.getMonth() !== month - 1 ||
+          testDate.getDate() !== day
+        ) {
+          return null;
+        }
+        return `${year}-${pad2(month)}-${pad2(day)}`;
+      }
+
+      function formatFullSpanishDate(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const dayName = DAYS_ES[dt.getDay()];
+        const monthName = MONTHS_ES[m - 1];
+        return `${dayName}, ${pad2(d)} de ${monthName} del ${y}`;
+      }
+
+      function parseTimeMinutes(hm) {
+        const match = /^(\d{2}):(\d{2})$/.exec((hm || '').trim());
+        if (!match) return null;
+        const h = Number(match[1]);
+        const m = Number(match[2]);
+        if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+        return h * 60 + m;
+      }
+
+      function formatMinutesAsClock(totalMins) {
+        if (totalMins === null || totalMins === undefined || isNaN(totalMins) || totalMins < 0) {
+          return '--:-- hs';
+        }
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        return `${pad2(h)}:${pad2(m)} hs`;
+      }
+
+      function formatTotalHoursHeader(totalMins) {
+        const totalHours = Math.round(totalMins / 60);
+        return `${totalHours} HS.`;
+      }
+
+      function calculateDurationMinutes(startStr, endStr) {
+        const startMins = parseTimeMinutes(startStr);
+        const endMins = parseTimeMinutes(endStr);
+        if (startMins === null || endMins === null) return null;
+        if (endMins <= startMins) return null;
+        return endMins - startMins;
+      }
+
+      // Máscara automática DD/MM/AAAA al escribir con teclado
+      function attachDateMask(inputEl) {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace') {
+            const val = inputEl.value;
+            if (val.endsWith('/20')) {
+              e.preventDefault();
+              inputEl.value = val.slice(0, -4);
+            } else if (val.endsWith('/')) {
+              e.preventDefault();
+              inputEl.value = val.slice(0, -2);
+            }
+          }
+        });
+
+        inputEl.addEventListener('input', () => {
+          const digits = inputEl.value.replace(/\D/g, '').slice(0, 8);
+          let formatted = '';
+
+          if (digits.length <= 2) {
+            let dayPart = digits;
+            if (dayPart.length === 2) {
+              const dNum = Number(dayPart);
+              if (dNum > 31) dayPart = '31';
+              else if (dNum === 0) dayPart = '01';
+              formatted = `${dayPart}/`;
+            } else {
+              formatted = dayPart;
+            }
+          } else if (digits.length <= 4) {
+            let dayPart = digits.slice(0, 2);
+            const dNum = Number(dayPart);
+            if (dNum > 31) dayPart = '31';
+            else if (dNum === 0) dayPart = '01';
+
+            let monthPart = digits.slice(2);
+            if (monthPart.length === 2) {
+              const mNum = Number(monthPart);
+              if (mNum > 12) monthPart = '12';
+              else if (mNum === 0) monthPart = '01';
+              formatted = `${dayPart}/${monthPart}/20`;
+            } else {
+              formatted = `${dayPart}/${monthPart}`;
+            }
+          } else {
+            let dayPart = digits.slice(0, 2);
+            const dNum = Number(dayPart);
+            if (dNum > 31) dayPart = '31';
+            else if (dNum === 0) dayPart = '01';
+
+            let monthPart = digits.slice(2, 4);
+            const mNum = Number(monthPart);
+            if (mNum > 12) monthPart = '12';
+            else if (mNum === 0) monthPart = '01';
+
+            const yearPart = digits.slice(4);
+            formatted = `${dayPart}/${monthPart}/${yearPart}`;
+          }
+
+          inputEl.value = formatted;
+        });
+      }
+
+      // Máscara automática HH:MM al escribir con teclado (agrega 0 inicial si empieza con 3..9 y pone : automático)
+      function attachTimeMask(inputEl, onAfterInput) {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace') {
+            const val = inputEl.value;
+            if (val.endsWith(':')) {
+              e.preventDefault();
+              inputEl.value = val.slice(0, -2);
+              if (typeof onAfterInput === 'function') onAfterInput();
+            }
+          }
+        });
+
+        inputEl.addEventListener('input', () => {
+          let digits = inputEl.value.replace(/\D/g, '');
+          if (digits.length === 1 && Number(digits[0]) >= 3) {
+            digits = '0' + digits;
+          }
+          digits = digits.slice(0, 4);
+
+          let formatted = '';
+          if (digits.length <= 2) {
+            formatted = digits;
+            if (digits.length === 2) formatted += ':';
+          } else {
+            formatted = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+          }
+          inputEl.value = formatted;
+          if (typeof onAfterInput === 'function') onAfterInput();
+        });
+      }
+
+      // =========================================================================
+      // 5. COMPONENTE REUTILIZABLE: BOTÓN INTERCAMBIADOR (CYCLE BUTTON)
+      // =========================================================================
+      function createCycleButton({
+        options,
+        initialValue,
+        ariaLabel,
+        alignCenter = true,
+        extraClass = '',
+        onChange
+      }) {
+        let currentIndex = options.findIndex(opt => opt.value === initialValue);
+        if (currentIndex === -1) currentIndex = 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', ariaLabel || 'Cambiar opción');
+
+        const alignClasses = alignCenter
+          ? 'justify-center text-center'
+          : 'justify-start text-left';
+
+        btn.className = `cartoon-btn w-full h-[42px] px-3 text-sm flex items-center ${alignClasses} overflow-hidden ${extraClass}`.trim();
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate w-full block';
+        btn.appendChild(labelSpan);
+
+        function updateVisual() {
+          const activeOpt = options[currentIndex];
+          labelSpan.textContent = activeOpt ? activeOpt.label : '';
+        }
+
+        function step(delta) {
+          if (!options.length) return;
+          currentIndex = (currentIndex + delta + options.length) % options.length;
+          updateVisual();
+          if (typeof onChange === 'function') {
+            onChange(options[currentIndex].value);
+          }
+        }
+
+        btn.addEventListener('click', () => {
+          step(1);
+        });
+
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            step(1);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            step(-1);
+          }
+        });
+
+        updateVisual();
+        return btn;
+      }
+
+      // =========================================================================
+      // 6. HELPERS DE CATÁLOGOS Y ESTADOS
+      // =========================================================================
+      function getClientName(code) {
+        const found = CLIENTS.find(c => c.code === code);
+        return found ? found.name : code;
+      }
+
+      function getLocationName(code) {
+        const found = LOCATIONS.find(l => l.code === code);
+        return found ? found.name : code;
+      }
+
+      function getStatusClass(status) {
+        if (status === 'COMPLETADA') return 'status-completada';
+        if (status === 'EN CURSO') return 'status-en-curso';
+        return 'status-pendiente';
+      }
+
+      function getAvailableYears() {
+        const yearSet = new Set([2026, 2027]);
+        records.forEach(r => {
+          if (r.fecha && r.fecha.length >= 4) {
+            const y = Number(r.fecha.slice(0, 4));
+            if (!isNaN(y)) yearSet.add(y);
+          }
+        });
+        return Array.from(yearSet).sort((a, b) => a - b);
+      }
+
+      // =========================================================================
+      // 7. RENDERIZADO DE FILTROS Y TOGGLE DE VISTA
+      // =========================================================================
+      function renderFilterControls() {
+        const periodSlot = document.getElementById('filter-period-slot');
+        const subperiodLabel = document.getElementById('filter-subperiod-label');
+        const subperiodSlot = document.getElementById('filter-subperiod-slot');
+        const clientSlot = document.getElementById('filter-client-slot');
+        const locationSlot = document.getElementById('filter-location-slot');
+        const auditorSlot = document.getElementById('filter-auditor-slot');
+
+        periodSlot.innerHTML = '';
+        subperiodSlot.innerHTML = '';
+        clientSlot.innerHTML = '';
+        locationSlot.innerHTML = '';
+        auditorSlot.innerHTML = '';
+
+        // 1. Período: Todos / Anual / Mensual
+        periodSlot.appendChild(
+          createCycleButton({
+            options: [
+              { value: 'ALL', label: 'Todos' },
+              { value: 'YEAR', label: 'Anual' },
+              { value: 'MONTH', label: 'Mensual' }
+            ],
+            initialValue: filterState.periodMode,
+            ariaLabel: 'Filtro de período',
+            alignCenter: false,
+            onChange: (newMode) => {
+              filterState.periodMode = newMode;
+              renderFilterControls();
+              refreshApp();
+            }
+          })
+        );
+
+        // 2. Sub-período (Todos / Año específico / Mes independiente del año)
+        if (filterState.periodMode === 'ALL') {
+          subperiodLabel.textContent = 'Año';
+          subperiodSlot.appendChild(
+            createCycleButton({
+              options: [{ value: 'ALL', label: 'Todos' }],
+              initialValue: 'ALL',
+              ariaLabel: 'Todos los años',
+              alignCenter: false,
+              onChange: () => {
+                filterState.periodMode = 'YEAR';
+                renderFilterControls();
+                refreshApp();
+              }
+            })
+          );
+        } else if (filterState.periodMode === 'YEAR') {
+          subperiodLabel.textContent = 'Año';
+          const years = getAvailableYears();
+          if (!years.includes(filterState.selectedYear)) {
+            filterState.selectedYear = years[years.length - 1];
+          }
+          subperiodSlot.appendChild(
+            createCycleButton({
+              options: years.map(y => ({ value: y, label: String(y) })),
+              initialValue: filterState.selectedYear,
+              ariaLabel: 'Seleccionar año',
+              alignCenter: false,
+              onChange: (newYear) => {
+                filterState.selectedYear = Number(newYear);
+                refreshApp();
+              }
+            })
+          );
+        } else {
+          subperiodLabel.textContent = 'Mes';
+          const monthOptions = MONTHS_ES.map((m, idx) => ({
+            value: idx,
+            label: m.charAt(0).toUpperCase() + m.slice(1)
+          }));
+          subperiodSlot.appendChild(
+            createCycleButton({
+              options: monthOptions,
+              initialValue: filterState.selectedMonth,
+              ariaLabel: 'Seleccionar mes',
+              alignCenter: false,
+              onChange: (newMonth) => {
+                filterState.selectedMonth = Number(newMonth);
+                refreshApp();
+              }
+            })
+          );
+        }
+
+        // 3. Cliente
+        clientSlot.appendChild(
+          createCycleButton({
+            options: [
+              { value: 'ALL', label: 'Todos' },
+              ...CLIENTS.map(c => ({ value: c.code, label: c.name }))
+            ],
+            initialValue: filterState.client,
+            ariaLabel: 'Filtrar por cliente',
+            alignCenter: false,
+            onChange: (val) => {
+              filterState.client = val;
+              refreshApp();
+            }
+          })
+        );
+
+        // 4. Ubicación
+        locationSlot.appendChild(
+          createCycleButton({
+            options: [
+              { value: 'ALL', label: 'Todas las plantas' },
+              ...LOCATIONS.map(l => ({ value: l.code, label: l.name }))
+            ],
+            initialValue: filterState.location,
+            ariaLabel: 'Filtrar por ubicación',
+            alignCenter: false,
+            onChange: (val) => {
+              filterState.location = val;
+              refreshApp();
+            }
+          })
+        );
+
+        // 5. Equipo / Auditor
+        auditorSlot.appendChild(
+          createCycleButton({
+            options: [
+              { value: 'ALL', label: 'Todos los auditores' },
+              ...AVAILABLE_AUDITORS.map(name => ({ value: name, label: name }))
+            ],
+            initialValue: filterState.auditor,
+            ariaLabel: 'Filtrar por auditor',
+            alignCenter: false,
+            onChange: (val) => {
+              filterState.auditor = val;
+              refreshApp();
+            }
+          })
+        );
+      }
+
+      function renderViewToggle() {
+        const slot = document.getElementById('view-toggle-slot');
+        slot.innerHTML = '';
+        slot.appendChild(
+          createCycleButton({
+            options: [
+              { value: 'TABLE', label: 'Tabla' },
+              { value: 'CARD', label: 'Tarjeta' }
+            ],
+            initialValue: viewMode,
+            ariaLabel: 'Cambiar vista entre Tabla y Tarjeta',
+            alignCenter: true,
+            extraClass: 'cartoon-btn-gray h-[38px]',
+            onChange: (val) => {
+              viewMode = val;
+              renderSummaryAndList();
+            }
+          })
+        );
+      }
+
+      // =========================================================================
+      // 8. FILTRADO Y RENDERIZADO DE KPI + TABLA / TARJETAS
+      // =========================================================================
+      function getFilteredRecords() {
+        return records
+          .filter(rec => {
+            const [yStr, mStr] = rec.fecha.split('-');
+            const recYear = Number(yStr);
+            const recMonth = Number(mStr) - 1;
+
+            if (filterState.periodMode === 'YEAR') {
+              if (recYear !== filterState.selectedYear) return false;
+            } else if (filterState.periodMode === 'MONTH') {
+              if (recMonth !== filterState.selectedMonth) return false;
+            }
+
+            if (filterState.client !== 'ALL' && rec.cliente !== filterState.client) {
+              return false;
+            }
+
+            if (filterState.location !== 'ALL' && rec.ubicacion !== filterState.location) {
+              return false;
+            }
+
+            if (filterState.auditor !== 'ALL') {
+              if (!Array.isArray(rec.auditores) || !rec.auditores.includes(filterState.auditor)) {
+                return false;
+              }
+            }
+
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
+            return (b.entrada || '').localeCompare(a.entrada || '');
+          });
+      }
+
+      function renderSummaryAndList() {
+        const filtered = getFilteredRecords();
+
+        // Calcular horas totales (solo de fichadas COMPLETADAS)
+        const totalMinutes = filtered.reduce((acc, rec) => {
+          if (rec.estado === 'COMPLETADA' && typeof rec.minutos === 'number') {
+            return acc + rec.minutos;
+          }
+          return acc;
+        }, 0);
+
+        const summaryHeading = document.getElementById('summary-heading');
+        const summaryTotalHours = document.getElementById('summary-total-hours');
+        const listHeading = document.getElementById('list-heading');
+
+        const countLabel = filtered.length === 1 ? '1 Auditoría' : `${filtered.length} Auditorías`;
+
+        let prefixLabel = 'Todos los años';
+        if (filterState.periodMode === 'YEAR') {
+          prefixLabel = `Año ${filterState.selectedYear}`;
+        } else if (filterState.periodMode === 'MONTH') {
+          const monthName = MONTHS_ES[filterState.selectedMonth] || '';
+          prefixLabel = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+        }
+
+        summaryHeading.textContent = `${prefixLabel} - ${countLabel}`;
+        summaryTotalHours.textContent = formatTotalHoursHeader(totalMinutes);
+        listHeading.textContent = `Registro de Fichadas (${filtered.length})`;
+
+        const tableWrapper = document.getElementById('table-view-wrapper');
+        const tableBody = document.getElementById('table-body');
+        const cardsContainer = document.getElementById('cards-view-container');
+        const emptyState = document.getElementById('empty-state');
+
+        tableBody.innerHTML = '';
+        cardsContainer.innerHTML = '';
+
+        if (filtered.length === 0) {
+          tableWrapper.classList.add('hidden');
+          cardsContainer.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+
+        if (viewMode === 'TABLE') {
+          tableWrapper.classList.remove('hidden');
+          cardsContainer.classList.add('hidden');
+
+          filtered.forEach(rec => {
+            const recIsCompleted = rec.estado === 'COMPLETADA';
+            const auditorsList = Array.isArray(rec.auditores) && rec.auditores.length
+              ? rec.auditores
+              : ['Sin asignar'];
+            const auditorCount = auditorsList.length;
+
+            const indivStr = recIsCompleted ? formatMinutesAsClock(rec.minutos) : '--:-- hs';
+            const teamStr = recIsCompleted
+              ? `${formatMinutesAsClock(rec.minutos * auditorCount)} equipo`
+              : '--:-- hs equipo';
+
+            const scheduleStr = recIsCompleted && rec.salida
+              ? `${rec.entrada} - ${rec.salida} hs`
+              : `${rec.entrada} hs`;
+
+            const leadName = auditorsList[0];
+            let subTeamText = 'Individual';
+            if (auditorCount === 2) {
+              subTeamText = auditorsList[1];
+            } else if (auditorCount > 2) {
+              subTeamText = `${auditorCount - 1} más`;
+            }
+
+            const row = document.createElement('div');
+            row.className = 'audit-table-row audit-table-grid';
+            row.setAttribute('tabindex', '0');
+            row.setAttribute('role', 'button');
+            row.setAttribute('aria-label', `Ver detalle de auditoría ${formatFullSpanishDate(rec.fecha)}`);
+
+            row.innerHTML = `
+              <div>
+                <div class="text-sm font-extrabold text-[#111111] leading-snug">${formatFullSpanishDate(rec.fecha)}</div>
+                <div class="text-xs font-semibold text-neutral-600 font-mono-code mt-0.5">${scheduleStr}</div>
+              </div>
+              <div>
+                <div class="text-sm font-black text-[#111111] font-mono-code">${indivStr}</div>
+                <div class="text-xs font-semibold text-neutral-600 font-mono-code mt-0.5">${teamStr}</div>
+              </div>
+              <div>
+                <div class="text-sm font-extrabold text-[#111111]">${getClientName(rec.cliente)}</div>
+                <div class="text-xs font-semibold text-neutral-600 mt-0.5">${getLocationName(rec.ubicacion)}</div>
+              </div>
+              <div>
+                <div class="text-sm font-extrabold text-[#111111] truncate">${leadName}</div>
+                <div class="text-xs font-semibold text-neutral-600 mt-0.5 truncate">${subTeamText}</div>
+              </div>
+              <div class="flex justify-start">
+                <span class="status-pill ${getStatusClass(rec.estado)}">${rec.estado}</span>
+              </div>
+            `;
+
+            row.addEventListener('click', () => openDetailModal(rec.id));
+            row.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDetailModal(rec.id);
+              }
+            });
+
+            tableBody.appendChild(row);
+          });
+        } else {
+          tableWrapper.classList.add('hidden');
+          cardsContainer.classList.remove('hidden');
+
+          filtered.forEach(rec => {
+            const recIsCompleted = rec.estado === 'COMPLETADA';
+            const auditorsList = Array.isArray(rec.auditores) && rec.auditores.length
+              ? rec.auditores
+              : ['Sin asignar'];
+            const auditorCount = auditorsList.length;
+
+            const indivStr = recIsCompleted ? formatMinutesAsClock(rec.minutos) : '--:-- hs';
+            const teamStr = recIsCompleted
+              ? `${formatMinutesAsClock(rec.minutos * auditorCount)} equipo`
+              : '--:-- hs equipo';
+
+            const scheduleStr = recIsCompleted && rec.salida
+              ? `${rec.entrada} - ${rec.salida} hs`
+              : `${rec.entrada} hs`;
+
+            const leadName = auditorsList[0];
+            let subTeamText = 'Individual';
+            if (auditorCount === 2) {
+              subTeamText = auditorsList[1];
+            } else if (auditorCount > 2) {
+              subTeamText = `${auditorCount - 1} más`;
+            }
+
+            const card = document.createElement('article');
+            card.className = 'card-rect flex flex-col justify-between gap-3';
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+
+            card.innerHTML = `
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-black text-[#111111]">${getClientName(rec.cliente)}</div>
+                    <div class="text-xs font-semibold text-neutral-600">${getLocationName(rec.ubicacion)}</div>
+                  </div>
+                  <span class="status-pill ${getStatusClass(rec.estado)}">${rec.estado}</span>
+                </div>
+
+                <div class="border-t-2 border-[#111111] pt-2">
+                  <div class="text-xs font-extrabold text-[#111111]">${formatFullSpanishDate(rec.fecha)}</div>
+                  <div class="text-xs font-semibold text-neutral-600 font-mono-code mt-0.5">${scheduleStr}</div>
+                </div>
+              </div>
+
+              <div class="flex items-end justify-between gap-2 border-t-2 border-dashed border-neutral-300 pt-2.5">
+                <div>
+                  <div class="text-xs font-extrabold text-[#111111]">${leadName}</div>
+                  <div class="text-[11px] font-semibold text-neutral-600">${subTeamText}</div>
+                </div>
+                <div class="text-right font-mono-code">
+                  <div class="text-sm font-black text-[#111111]">${indivStr}</div>
+                  <div class="text-[11px] font-semibold text-neutral-600">${teamStr}</div>
+                </div>
+              </div>
+            `;
+
+            card.addEventListener('click', () => openDetailModal(rec.id));
+            card.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDetailModal(rec.id);
+              }
+            });
+
+            cardsContainer.appendChild(card);
+          });
+        }
+      }
+
+      function refreshApp() {
+        renderSummaryAndList();
+      }
+
+      // =========================================================================
+      // 9. MODAL DE DETALLE DE FICHADA
+      // =========================================================================
+      function openDetailModal(recordId) {
+        const rec = records.find(r => r.id === recordId);
+        if (!rec) return;
+
+        selectedRecordId = recordId;
+        const modal = document.getElementById('detail-modal');
+        const titleEl = document.getElementById('detail-modal-title');
+        const bodyEl = document.getElementById('detail-modal-body');
+        const confirmBanner = document.getElementById('delete-confirm-banner');
+
+        confirmBanner.classList.add('hidden');
+        titleEl.textContent = formatFullSpanishDate(rec.fecha);
+
+        const detailIsCompleted = rec.estado === 'COMPLETADA';
+        const auditorsList = Array.isArray(rec.auditores) ? rec.auditores : [];
+        const auditorCount = auditorsList.length || 1;
+
+        const indivHours = detailIsCompleted ? formatMinutesAsClock(rec.minutos) : '--:-- hs';
+        const teamHours = detailIsCompleted ? formatMinutesAsClock(rec.minutos * auditorCount) : '--:-- hs';
+        const scheduleLabel = detailIsCompleted && rec.salida
+          ? `${rec.entrada} - ${rec.salida} hs`
+          : `${rec.entrada} hs`;
+
+        const auditorsChipsHtml = auditorsList
+          .map((name, idx) => {
+            const roleTag = idx === 0
+              ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-[#fef08a] border border-[#111111] mr-1.5">Encargado</span>'
+              : '';
+            return `<div class="border-2 border-[#111111] bg-white px-3 py-1.5 text-xs font-bold flex items-center">${roleTag}${name}</div>`;
+          })
+          .join('');
+
+        bodyEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="border-2 border-[#111111] bg-neutral-50 p-3">
+              <div class="text-[11px] font-extrabold uppercase text-neutral-500">Cliente y Planta</div>
+              <div class="text-base font-black text-[#111111] mt-0.5">${getClientName(rec.cliente)}</div>
+              <div class="text-xs font-bold text-neutral-700">${getLocationName(rec.ubicacion)}</div>
+            </div>
+
+            <div class="border-2 border-[#111111] bg-neutral-50 p-3">
+              <div class="text-[11px] font-extrabold uppercase text-neutral-500">Estado Actual</div>
+              <div class="mt-1.5">
+                <span class="status-pill ${getStatusClass(rec.estado)}">${rec.estado}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="border-2 border-[#111111] bg-white p-3">
+              <div class="text-[11px] font-extrabold uppercase text-neutral-500">Horario</div>
+              <div class="text-sm font-black font-mono-code text-[#111111] mt-1">${scheduleLabel}</div>
+            </div>
+
+            <div class="border-2 border-[#111111] bg-white p-3">
+              <div class="text-[11px] font-extrabold uppercase text-neutral-500">Horas Individuales</div>
+              <div class="text-base font-black font-mono-code text-[#111111] mt-1">${indivHours}</div>
+            </div>
+
+            <div class="border-2 border-[#111111] bg-white p-3">
+              <div class="text-[11px] font-extrabold uppercase text-neutral-500">Horas Equipo (${auditorCount})</div>
+              <div class="text-base font-black font-mono-code text-[#111111] mt-1">${teamHours}</div>
+            </div>
+          </div>
+
+          <div class="border-2 border-[#111111] bg-neutral-50 p-3 space-y-2">
+            <div class="text-[11px] font-extrabold uppercase text-neutral-500">
+              Auditores Asignados (${auditorCount})
+            </div>
+            <div class="space-y-1.5">
+              ${auditorsChipsHtml}
+            </div>
+          </div>
+        `;
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeDetailModal() {
+        document.getElementById('detail-modal').classList.add('hidden');
+        document.getElementById('delete-confirm-banner').classList.add('hidden');
+        selectedRecordId = null;
+      }
+
+      // =========================================================================
+      // 10. MODAL DE FORMULARIO (NUEVA / EDITAR FICHADA)
+      // =========================================================================
+      function syncWorkedHoursDisplay() {
+        const displayEl = document.getElementById('display-worked-hours');
+        const startInput = document.getElementById('input-start-time');
+        const endInput = document.getElementById('input-end-time');
+
+        if (formDraft.estado !== 'COMPLETADA') {
+          displayEl.textContent = '--:-- hs';
+          return;
+        }
+
+        const mins = calculateDurationMinutes(startInput.value, endInput.value);
+        displayEl.textContent = mins !== null ? formatMinutesAsClock(mins) : '--:-- hs';
+      }
+
+      function syncEndTimeAvailability() {
+        const endInput = document.getElementById('input-end-time');
+        const availabilityIsCompleted = formDraft.estado === 'COMPLETADA';
+
+        if (availabilityIsCompleted) {
+          endInput.disabled = false;
+          endInput.placeholder = 'HH:MM';
+        } else {
+          endInput.value = '';
+          endInput.disabled = true;
+          endInput.placeholder = '--:--';
+        }
+        syncWorkedHoursDisplay();
+      }
+
+      function renderFormControls() {
+        const statusSlot = document.getElementById('form-status-slot');
+        const clientSlot = document.getElementById('form-client-slot');
+        const locationSlot = document.getElementById('form-location-slot');
+
+        statusSlot.innerHTML = '';
+        clientSlot.innerHTML = '';
+        locationSlot.innerHTML = '';
+
+        // Botón intercambiador de estado
+        statusSlot.appendChild(
+          createCycleButton({
+            options: STATUSES.map(st => ({ value: st, label: st })),
+            initialValue: formDraft.estado,
+            ariaLabel: 'Seleccionar estado de la auditoría',
+            alignCenter: true,
+            extraClass: getStatusClass(formDraft.estado),
+            onChange: (newStatus) => {
+              formDraft.estado = newStatus;
+              renderFormControls();
+              syncEndTimeAvailability();
+            }
+          })
+        );
+
+        // Botón intercambiador de cliente
+        clientSlot.appendChild(
+          createCycleButton({
+            options: CLIENTS.map(c => ({ value: c.code, label: c.name })),
+            initialValue: formDraft.cliente,
+            ariaLabel: 'Seleccionar cliente',
+            alignCenter: true,
+            onChange: (newClient) => {
+              formDraft.cliente = newClient;
+            }
+          })
+        );
+
+        // Botón intercambiador de ubicación
+        locationSlot.appendChild(
+          createCycleButton({
+            options: LOCATIONS.map(l => ({ value: l.code, label: l.name })),
+            initialValue: formDraft.ubicacion,
+            ariaLabel: 'Seleccionar ubicación',
+            alignCenter: true,
+            onChange: (newLoc) => {
+              formDraft.ubicacion = newLoc;
+            }
+          })
+        );
+      }
+
+      function renderFormAuditorControls() {
+        const leadSlot = document.getElementById('form-lead-auditor-slot');
+        const extraList = document.getElementById('form-extra-auditors-list');
+
+        leadSlot.innerHTML = '';
+        extraList.innerHTML = '';
+
+        // Encargado principal
+        leadSlot.appendChild(
+          createCycleButton({
+            options: AVAILABLE_AUDITORS.map(name => ({ value: name, label: name })),
+            initialValue: formDraft.leadAuditor,
+            ariaLabel: 'Seleccionar auditor encargado',
+            alignCenter: false,
+            onChange: (newLead) => {
+              formDraft.leadAuditor = newLead;
+            }
+          })
+        );
+
+        // Auditores adicionales
+        formDraft.extraAuditors.forEach((auditorName, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+
+          const badge = document.createElement('span');
+          badge.className = 'px-2 py-2 text-[11px] font-extrabold uppercase bg-white border-2 border-[#111111] shrink-0';
+          badge.textContent = `Auditor ${idx + 2}`;
+
+          const slot = document.createElement('div');
+          slot.className = 'flex-1';
+          slot.appendChild(
+            createCycleButton({
+              options: AVAILABLE_AUDITORS.map(name => ({ value: name, label: name })),
+              initialValue: auditorName,
+              ariaLabel: `Seleccionar auditor ${idx + 2}`,
+              alignCenter: false,
+              onChange: (val) => {
+                formDraft.extraAuditors[idx] = val;
+              }
+            })
+          );
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.title = 'Quitar auditor';
+          removeBtn.ariaLabel = 'Quitar auditor';
+          removeBtn.className = 'cartoon-btn cartoon-btn-red w-[42px] h-[42px] flex items-center justify-center text-sm font-black shrink-0';
+          removeBtn.textContent = '✕';
+          removeBtn.addEventListener('click', () => {
+            formDraft.extraAuditors.splice(idx, 1);
+            renderFormAuditorControls();
+          });
+
+          row.appendChild(badge);
+          row.appendChild(slot);
+          row.appendChild(removeBtn);
+          extraList.appendChild(row);
+        });
+      }
+
+      function openFormModal(recordToEdit = null) {
+        const modal = document.getElementById('form-modal');
+        const titleEl = document.getElementById('form-modal-title');
+        const errorBanner = document.getElementById('form-error-banner');
+        const dateInput = document.getElementById('input-date');
+        const startInput = document.getElementById('input-start-time');
+        const endInput = document.getElementById('input-end-time');
+
+        errorBanner.classList.add('hidden');
+        errorBanner.textContent = '';
+
+        if (recordToEdit) {
+          editingRecordId = recordToEdit.id;
+          titleEl.textContent = 'Editar Fichada';
+
+          const auditorsList = Array.isArray(recordToEdit.auditores) && recordToEdit.auditores.length
+            ? recordToEdit.auditores
+            : [AVAILABLE_AUDITORS[0]];
+
+          const validLead = AVAILABLE_AUDITORS.includes(auditorsList[0])
+            ? auditorsList[0]
+            : AVAILABLE_AUDITORS[0];
+
+          const validExtras = auditorsList
+            .slice(1)
+            .filter(name => AVAILABLE_AUDITORS.includes(name));
+
+          formDraft = {
+            cliente: CLIENTS.some(c => c.code === recordToEdit.cliente) ? recordToEdit.cliente : 'TER',
+            ubicacion: LOCATIONS.some(l => l.code === recordToEdit.ubicacion) ? recordToEdit.ubicacion : 'ENS',
+            estado: STATUSES.includes(recordToEdit.estado) ? recordToEdit.estado : 'PENDIENTE',
+            leadAuditor: validLead,
+            extraAuditors: validExtras
+          };
+
+          dateInput.value = isoToDisplayDate(recordToEdit.fecha);
+          startInput.value = recordToEdit.entrada || '';
+          endInput.value = recordToEdit.estado === 'COMPLETADA' ? (recordToEdit.salida || '') : '';
+        } else {
+          editingRecordId = null;
+          titleEl.textContent = 'Nueva Fichada';
+
+          const today = new Date();
+          const todayStr = `${pad2(today.getDate())}/${pad2(today.getMonth() + 1)}/${today.getFullYear()}`;
+
+          formDraft = {
+            cliente: 'TER',
+            ubicacion: 'ENS',
+            estado: 'PENDIENTE',
+            leadAuditor: AVAILABLE_AUDITORS[0],
+            extraAuditors: []
+          };
+
+          dateInput.value = todayStr;
+          startInput.value = '';
+          endInput.value = '';
+        }
+
+        renderFormControls();
+        renderFormAuditorControls();
+        syncEndTimeAvailability();
+
+        modal.classList.remove('hidden');
+        setTimeout(() => dateInput.focus(), 20);
+      }
+
+      function closeFormModal() {
+        document.getElementById('form-modal').classList.add('hidden');
+        document.getElementById('form-error-banner').classList.add('hidden');
+        editingRecordId = null;
+      }
+
+      function showFormError(msg) {
+        const banner = document.getElementById('form-error-banner');
+        banner.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      function handleFormSubmit(e) {
+        e.preventDefault();
+
+        const dateInput = document.getElementById('input-date');
+        const startInput = document.getElementById('input-start-time');
+        const endInput = document.getElementById('input-end-time');
+
+        const isoDate = displayDateToIso(dateInput.value);
+        if (!isoDate) {
+          showFormError('Ingresá una fecha válida con formato DD/MM/AAAA.');
+          dateInput.focus();
+          return;
+        }
+
+        const startMins = parseTimeMinutes(startInput.value);
+        if (startMins === null) {
+          showFormError('Ingresá un horario de entrada válido (HH:MM).');
+          startInput.focus();
+          return;
+        }
+
+        const submitIsCompleted = formDraft.estado === 'COMPLETADA';
+        let salidaVal = '';
+        let durationMins = 0;
+
+        if (submitIsCompleted) {
+          const endMins = parseTimeMinutes(endInput.value);
+          if (endMins === null) {
+            showFormError('Para marcar la auditoría como COMPLETADA debés ingresar un horario de salida válido (HH:MM).');
+            endInput.focus();
+            return;
+          }
+          if (endMins <= startMins) {
+            showFormError('El horario de salida debe ser posterior al horario de entrada.');
+            endInput.focus();
+            return;
+          }
+          salidaVal = endInput.value.trim();
+          durationMins = endMins - startMins;
+        }
+
+        // Consolidar auditores únicos manteniendo el encargado primero
+        const combinedAuditors = [formDraft.leadAuditor];
+        formDraft.extraAuditors.forEach(name => {
+          if (name && !combinedAuditors.includes(name)) {
+            combinedAuditors.push(name);
+          }
+        });
+
+        const recordPayload = {
+          id: editingRecordId || `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fecha: isoDate,
+          entrada: startInput.value.trim(),
+          salida: salidaVal,
+          minutos: durationMins,
+          cliente: formDraft.cliente,
+          ubicacion: formDraft.ubicacion,
+          auditores: combinedAuditors,
+          estado: formDraft.estado
+        };
+
+        if (editingRecordId) {
+          const idx = records.findIndex(r => r.id === editingRecordId);
+          if (idx !== -1) {
+            records[idx] = recordPayload;
+          }
+        } else {
+          records.unshift(recordPayload);
+        }
+
+        saveRecords();
+        closeFormModal();
+        renderFilterControls();
+        refreshApp();
+      }
+
+      // =========================================================================
+      // 11. EVENTOS GLOBALES E INICIALIZACIÓN
+      // =========================================================================
+      function bindEvents() {
+        document.getElementById('btn-new-top').addEventListener('click', () => openFormModal(null));
+        document.getElementById('btn-new-list').addEventListener('click', () => openFormModal(null));
+        document.getElementById('btn-new-empty').addEventListener('click', () => openFormModal(null));
+
+        // Reset de filtros
+        document.getElementById('btn-reset-filters').addEventListener('click', () => {
+          filterState.periodMode = 'ALL';
+          filterState.selectedYear = new Date().getFullYear();
+          filterState.selectedMonth = new Date().getMonth();
+          filterState.client = 'ALL';
+          filterState.location = 'ALL';
+          filterState.auditor = 'ALL';
+          renderFilterControls();
+          refreshApp();
+        });
+
+        // Controles del modal de detalle
+        document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
+        document.getElementById('detail-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'detail-modal') closeDetailModal();
+        });
+
+        document.getElementById('btn-delete-record').addEventListener('click', () => {
+          document.getElementById('delete-confirm-banner').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+          document.getElementById('delete-confirm-banner').classList.add('hidden');
+        });
+
+        document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+          if (!selectedRecordId) return;
+          records = records.filter(r => r.id !== selectedRecordId);
+          saveRecords();
+          closeDetailModal();
+          renderFilterControls();
+          refreshApp();
+        });
+
+        document.getElementById('btn-edit-record').addEventListener('click', () => {
+          const rec = records.find(r => r.id === selectedRecordId);
+          if (!rec) return;
+          closeDetailModal();
+          openFormModal(rec);
+        });
+
+        // Controles del modal de formulario
+        document.getElementById('btn-close-form').addEventListener('click', closeFormModal);
+        document.getElementById('btn-cancel-form').addEventListener('click', closeFormModal);
+        document.getElementById('form-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'form-modal') closeFormModal();
+        });
+
+        document.getElementById('btn-add-auditor').addEventListener('click', () => {
+          const used = new Set([formDraft.leadAuditor, ...formDraft.extraAuditors]);
+          const nextAvailable = AVAILABLE_AUDITORS.find(a => !used.has(a)) || AVAILABLE_AUDITORS[0];
+          formDraft.extraAuditors.push(nextAvailable);
+          renderFormAuditorControls();
+        });
+
+        document.getElementById('record-form').addEventListener('submit', handleFormSubmit);
+
+        // Máscaras de autocompletado en fecha y horas
+        attachDateMask(document.getElementById('input-date'));
+        attachTimeMask(document.getElementById('input-start-time'), syncWorkedHoursDisplay);
+        attachTimeMask(document.getElementById('input-end-time'), syncWorkedHoursDisplay);
+
+        // Cerrar modales con Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('form-modal').classList.contains('hidden')) {
+              closeFormModal();
+            } else if (!document.getElementById('detail-modal').classList.contains('hidden')) {
+              closeDetailModal();
+            }
+          }
+        });
+      }
+
+      // Arranque inicial
+      loadRecords();
+      bindEvents();
+      renderFilterControls();
+      renderViewToggle();
+      refreshApp();
+    })();
+  </script>
+</body>
+</html>
